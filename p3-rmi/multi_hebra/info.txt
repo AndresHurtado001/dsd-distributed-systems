@@ -1,0 +1,20 @@
+Compilación: 
+    javac *.java
+
+Ejecución:
+    rmiregistry &
+
+
+    Servidor:
+        java -cp . \
+        -Djava.rmi.server.codebase=file:./multi_hebra/ \
+        -Djava.rmi.server.hostname=localhost \
+        -Djava.security.policy=server.policy \
+        Ejemplo
+
+    Cliente:
+    
+        java -cp . \
+        -Djava.rmi.server.codebase=file:./multi_hebra/ \
+        -Djava.security.policy=server.policy \
+        Cliente_Ejemplo_Multi_Threaded localhost 11

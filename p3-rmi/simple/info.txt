@@ -1,0 +1,24 @@
+Compilación: 
+    javac *.java
+
+Ejecución:
+    rmiregistry &
+
+
+    Servidor:
+        java -cp . \
+        -Djava.rmi.server.codebase=file:./simple/ \
+        -Djava.rmi.server.hostname=localhost \
+        -Djava.security.policy=server.policy \
+        Ejemplo
+
+    Cliente:
+    
+        java -cp . \
+        -Djava.rmi.server.codebase=file:./simple/ \
+        -Djava.security.policy=server.policy \
+        Cliente_Ejemplo localhost 11
+
+
+    Luego para limpiar:
+        rm *.class

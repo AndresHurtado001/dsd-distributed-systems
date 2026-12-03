@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Sensor</title></head>
+<body>
+  <h1>Simulador de Sensor</h1>
+  <form onsubmit="enviar(); return false;">
+    <label>Tipo:
+      <select id="tipo">
+        <option value="temperatura">Temperatura</option>
+        <option value="luminosidad">Luminosidad</option>
+        <option value="humedad">Humedad</option>
+        <option value="presion">Presión</option>
+        <option value="lluvia">Lluvia</option>
+      </select>
+    </label><br>
+    <label>Valor: <input type="number" id="valor"></label><br>
+    <button type="submit">Enviar</button>
+  </form>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    function enviar() {
+      const tipo = document.getElementById('tipo').value;
+      const valor = parseFloat(document.getElementById('valor').value);
+      socket.emit('nueva_medida', { tipo, valor });
+    }
+  </script>
+</body>
+</html>
+

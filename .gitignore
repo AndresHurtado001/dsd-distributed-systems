@@ -1,0 +1,32 @@
+# Node
+node_modules/
+npm-debug.log*
+package-lock.json.bak
+
+# Java
+*.class
+*.jar
+rmi_base/
+
+# C / RPC / Thrift
+*.o
+*.a
+*.so
+calculadora.h
+calculadora_clnt.c
+calculadora_svc.c
+calculadora_xdr.c
+calculadora_client
+calculadora_server
+gen-py/
+gen-cpp/
+
+# Secretos y configuración local
+.env
+*.token
+
+# Sistema
+.DS_Store
+*Zone.Identifier
+__pycache__/
+*.pyc

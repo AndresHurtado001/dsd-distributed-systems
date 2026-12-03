@@ -1,0 +1,41 @@
+Compilación: 
+    javac *.java
+
+Ejecución:
+    # 1. Iniciar el registro RMI (una sola vez por máquina/entorno)
+    rmiregistry &
+
+    # 2A. Lanzar el servidor clásico con N réplicas (todo en un proceso):
+    java -cp . \
+        -Djava.rmi.server.codebase=file:./rmi_base/ \
+        -Djava.rmi.server.hostname=localhost \
+        -Djava.security.policy=server.policy \
+        Servidor 3
+
+    # 2B. (OPCIONAL) Lanzar réplicas distribuidas, una por terminal/proceso (ideal para pruebas avanzadas o en varias máquinas):
+    # Terminal 1:
+    java -cp . -Djava.rmi.server.codebase=file:./rmi_base/ -Djava.rmi.server.hostname=localhost -Djava.security.policy=server.policy DonacionReplica Donacion1 Donacion2
+    # Terminal 2:
+    java -cp . -Djava.rmi.server.codebase=file:./rmi_base/ -Djava.rmi.server.hostname=localhost -Djava.security.policy=server.policy DonacionReplica Donacion2 Donacion3
+    # Terminal 3:
+    java -cp . -Djava.rmi.server.codebase=file:./rmi_base/ -Djava.rmi.server.hostname=localhost -Djava.security.policy=server.policy DonacionReplica Donacion3 Donacion1
+    # (Puedes cambiar los nombres y el hostname según la máquina o red)
+
+    # 3. Lanzar el cliente interactivo (no requiere argumentos):
+    java -cp . \
+        -Djava.rmi.server.codebase=file:./rmi_base/ \
+        -Djava.security.policy=server.policy \
+        Cliente
+
+    # El cliente te preguntará por pantalla:
+    #   - Tu nombre de usuario
+    #   - Cuántas réplicas hay (ej: 3)
+    #   - Qué réplica elegir (Donacion1, Donacion2, ...)
+    #   - Menú de operaciones avanzadas
+
+Notas:
+- Puedes cambiar el número de réplicas simplemente cambiando el argumento al lanzar el servidor clásico o lanzando más procesos DonacionReplica.
+- El sistema soporta consultas y operaciones globales entre réplicas.
+- Para pruebas distribuidas, puedes lanzar réplicas en diferentes máquinas (ajusta hostname y asegúrate de que el cliente apunte al registry correcto).
+- Si ves el error "rmiregistry: command not found", prueba con: sudo apt install openjdk-XX-jre-headless (donde XX es tu versión de Java, por ejemplo 17 o 21).
+- El menú del cliente incluye ranking y consulta global.

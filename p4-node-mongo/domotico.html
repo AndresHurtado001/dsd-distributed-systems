@@ -1,0 +1,277 @@
+
+
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Usuario</title>
+<style>
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #1e1e2f;
+  margin: 0;
+  padding: 2em 0;
+  color: #f0f4f8;
+}
+
+h1, h2 {
+  text-align: center;
+  color: #66d9ef;
+  font-weight: 400;
+  margin-bottom: 1em;
+}
+
+#estado, #weather, #alarmas {
+  margin: 0 auto 1.5em auto;
+  padding: 1.2em 2em;
+  background: #2a2e45;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px #0005;
+  max-width: 600px;
+}
+
+#alarmas p {
+  color: #ff6b6b;
+  font-weight: bold;
+  margin: 0.3em 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #2e334d;
+  margin: 1em auto;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 3px 10px #0005;
+  max-width: 600px;
+}
+
+th, td {
+  padding: 0.8em;
+  border-bottom: 1px solid #444c64;
+  text-align: center;
+  color: #dfe6f3;
+}
+
+th {
+  background: #3b415f;
+  font-weight: 500;
+  color: #66d9ef;
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
+body {
+  text-align: center;
+}
+
+button {
+  background: #3dd5a6;
+  color: #1e1e2f;
+  border: none;
+  padding: 0.6em 1.2em;
+  border-radius: 6px;
+  cursor: pointer;
+
+  display: inline-block;  
+  margin: 0.3em;
+  font-size: 1em;
+  font-weight: 500;
+  transition: background 0.3s ease;
+}
+
+button:hover {
+  background: #2fc98c;
+}
+
+form {
+  margin: 1em auto;
+  text-align: center;
+}
+
+input[type="text"] {
+  padding: 0.5em;
+  border: 1px solid #3b415f;
+  border-radius: 6px;
+  background: #1e1e2f;
+  color: #f0f4f8;
+  margin-right: 0.5em;
+  font-size: 1em;
+}
+
+#historico {
+  max-width: 600px;
+  margin: 0 auto 2em auto;
+  padding: 0 1em;
+  color: #b5c6e0;
+}
+
+@media (max-width: 600px) {
+  body {
+    padding: 1em;
+  }
+
+  #estado, #weather, #alarmas, #historico {
+    max-width: 95vw;
+    padding: 1em 0.8em;
+  }
+
+  table, th, td {
+    font-size: 0.95em;
+  }
+
+
+}
+
+</style>
+</head>
+<body>
+  <h1>Sistema Domótico</h1>
+  <div id="estado"></div>
+  <div id="weather"></div>
+  <div id="medidas"></div>
+  <div id="alarmas"></div>
+
+  <h2>Sensores</h2>
+  <form id="formSensor" onsubmit="agregarSensor(event)">
+    <input type="text" id="tipoSensor" placeholder="Tipo de sensor (ej: humedad)" required>
+    <button type="submit">Añadir sensor</button>
+  </form>
+  <table border="1" id="tablaSensores">
+    <thead><tr><th>Tipo</th><th>Valor</th><th>Simular medida</th></tr></thead>
+    <tbody id="listaSensores"></tbody>
+  </table>
+
+  <button onclick="actuar('persiana', 'abierta')">Abrir Persiana</button>
+  <button onclick="actuar('persiana', 'cerrada')">Cerrar Persiana</button>
+  <button onclick="actuar('ac', 'encendido')">Encender A/C</button>
+  <button onclick="actuar('ac', 'apagado')">Apagar A/C</button>
+  <button onclick="actuar('ventanas', 'abiertas')">Abrir Ventanas</button>
+  <button onclick="actuar('ventanas', 'cerradas')">Cerrar Ventanas</button>
+
+  <h2>Histórico</h2>
+  <button onclick="borrarHistorico()">Borrar histórico</button>
+  <ul id="historico"></ul>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // Nos conectamos al servidor usando Socket.IO
+    const socket = io();
+
+    // Variable global para almacenar el estado actual del sistema
+    let estadoActual = {};
+
+    // Función para mostrar el estado de manera clara y amigable
+    function mostrarEstado(estado) {
+      // Mostrar estado clásico
+      document.getElementById('estado').innerHTML = `
+        <b>Persiana:</b> ${estado.persiana}<br>
+        <b>A/C:</b> ${estado.ac} <br>
+        <b>Ventanas:</b> ${estado.ventanas} <br>
+       
+
+      `;
+      // Mostrar tiempo exterior
+      mostrarWeather(estado.weather || {});
+      // Mostrar tabla de sensores
+      mostrarSensores(estado.medidas || {});
+    }
+
+    function mostrarWeather(weather) {
+      const div = document.getElementById('weather');
+      if (!weather) {
+        div.innerHTML = '<b>Tiempo exterior:</b> No disponible';
+        return;
+      }
+      div.innerHTML = `
+        <b>Tiempo exterior:</b> ${weather.temp}°C, ${weather.desc}, ${weather.humedad}% de humedad
+        <img src="https://openweathermap.org/img/wn/${weather.icon}@2x.png" alt="icono tiempo" style="vertical-align:middle;">
+      `;
+    }
+
+    // Mostrar la tabla de sensores
+    function mostrarSensores(medidas) {
+      const tbody = document.getElementById('listaSensores');
+      tbody.innerHTML = '';
+      Object.entries(medidas).forEach(([tipo, valor]) => {
+        tbody.innerHTML += `<tr>
+          <td>${tipo}</td>
+          <td>${valor ?? '-'}</td>
+          <td><button onclick="simularMedida('${tipo}')">Simular medida</button></td>
+        </tr>`;
+      });
+    }
+
+    // Añadir sensor
+    function agregarSensor(e) {
+      e.preventDefault();
+      const tipo = document.getElementById('tipoSensor').value.trim();
+      if (!tipo) return;
+      socket.emit('nuevo_sensor', { tipo });
+      document.getElementById('tipoSensor').value = '';
+    }
+
+    // Simular medida
+    function simularMedida(tipo) {
+      const valor = prompt(`Introduce valor para el sensor "${tipo}":`);
+      if (valor !== null && valor !== '') {
+        socket.emit('nueva_medida', { tipo, valor: Number(valor) });
+      }
+    }
+
+    // Al recibir el estado completo desde el servidor, actualizamos la variable global
+    // y refrescamos la visualización del estado en la web.
+    socket.on('estado_inicial', (estado) => {
+      estadoActual = estado; // Actualiza la variable global
+      mostrarEstado(estadoActual); // Refresca la visualización
+      socket.emit('get_historico'); // Pide el histórico (por si acaso)
+    });
+
+    // Cuando llega una nueva medida, actualizamos el estado global y refrescamos el DOM.
+    socket.on('medida_actualizada', (e) => {
+      // Actualiza el estado global
+      if (!estadoActual.medidas) estadoActual.medidas = {};
+      estadoActual.medidas[e.tipo] = e.valor;
+      // Refresca la visualización completa
+      mostrarEstado(estadoActual);
+      
+    });
+
+    // Cuando cambia el estado de un actuador (por acción manual o automática),
+    // el servidor lo notifica. Aquí simplemente refrescamos el estado mostrado.
+    socket.on('estado_actuador', ({ dispositivo, accion }) => {
+      estadoActual[dispositivo] = accion;
+      mostrarEstado(estadoActual);
+    });
+
+    // Cuando llega una alarma, la mostramos en la sección de alarmas.
+    socket.on('alarma', (msg) => {
+      document.getElementById('alarmas').innerHTML += `<p>${msg}</p>`;
+    });
+
+    // Al recibir el histórico de eventos, lo mostramos en la lista.
+    socket.on('historico', (datos) => {
+      const ul = document.getElementById('historico');
+      ul.innerHTML = '';
+      datos.forEach(ev => {
+        const fecha = new Date(ev.timestamp);
+        ul.innerHTML += `<li>${ev.tipo}: ${ev.valor} @ ${fecha.toLocaleString('es-ES')}</li>`;
+      });
+    });
+
+    // Borrar histórico
+    function borrarHistorico() {
+      if (confirm('¿Seguro que quieres borrar el histórico?')) {
+        socket.emit('borrar_historico');
+      }
+    }
+
+    // Función que se llama al pulsar los botones de control de actuadores.
+    // Envía al servidor la acción deseada (abrir/cerrar persiana, encender/apagar A/C)
+    function actuar(dispositivo, accion) {
+      socket.emit('actuar', { dispositivo, accion });
+    }
+  </script>
+</body>
+</html>

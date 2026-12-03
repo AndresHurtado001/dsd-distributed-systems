@@ -1,0 +1,5 @@
+grant {
+    permission java.net.SocketPermission "127.0.0.1:1099", "connect,accept,resolve";
+    permission java.net.SocketPermission "localhost:1099", "connect,accept,resolve";
+    permission java.security.AllPermission;
+};
